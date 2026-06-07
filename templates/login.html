@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Connexion{% endblock %}
+
+{% block login_content %}
+<div class="login-page">
+    <div class="login-left">
+        <div class="login-brand">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="ThermoGuide" class="login-logo">
+            <h1 class="login-title">ThermoGuide</h1>
+            <p class="login-slogan">Where Every Decision is a Winner.</p>
+        </div>
+        <div class="login-features">
+            <div class="feature-item">
+                <span class="feature-icon"></span>
+                <div><strong>Mesure en temps réel</strong><p>Intégration Bluetooth MLX90614 / STM32</p></div>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon"></span>
+                <div><strong>Diagnostic intelligent</strong><p>Algorithme basé sur vos données cliniques</p></div>
+            </div>
+            <div class="feature-item">
+                <span class="feature-icon"></span>
+                <div><strong>Rapports PDF</strong><p>Documentation complète de chaque consultation</p></div>
+            </div>
+        </div>
+        <div class="login-disclaimer">
+            <span></span>
+            <p>ThermoGuide est un <strong>outil d'aide au diagnostic</strong> réservé aux professionnels de santé. Il ne remplace pas l'expertise médicale du clinicien.</p>
+        </div>
+    </div>
+
+    <div class="login-right">
+        <div class="login-card">
+            <div class="login-card-header">
+                <h2>Connexion</h2>
+                <p>Espace réservé aux professionnels de santé</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }} mb-1">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}" class="login-form">
+                <div class="form-group">
+                    <label for="email">Adresse e-mail professionnelle</label>
+                    <div class="input-icon-wrap">
+                        <input type="email" id="email" name="email" placeholder="medecin@hopital.fr" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="mot_de_passe">Mot de passe</label>
+                    <div class="input-icon-wrap">
+                        <span class="input-icon"></span>
+                        <input type="password" id="mot_de_passe" name="mot_de_passe" placeholder="••••••••" required>
+                        <button type="button" class="toggle-password" onclick="togglePasswordVisibility()"></button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-login">
+                    <span>Se connecter</span>
+                </button>
+            </form>
+
+            <div class="register-link">
+                <p>Pas encore de compte ?</p>
+                <a href="{{ url_for('inscription') }}" class="btn-register"> Créer un compte médecin</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePasswordVisibility() {
+    const pwd = document.getElementById('mot_de_passe');
+    pwd.type = pwd.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock login_content %}

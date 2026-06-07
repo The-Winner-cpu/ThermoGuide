@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}{{ patient.nom_complet }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><a href="{{ url_for('liste_patients') }}" class="back-link"> Patients</a><h1 class="page-title">{{ patient.nom_complet }}</h1><p class="page-subtitle">{{ patient.age }} ans</p></div>
+  <div class="page-actions">
+    <a href="{{ url_for('modifier_patient', patient_id=patient.id) }}" class="btn btn-outline"> Modifier</a>
+    <a href="{{ url_for('nouvelle_consultation', patient_id=patient.id) }}" class="btn btn-primary"> Nouvelle consultation</a>
+  </div>
+</div>
+<div class="profile-grid">
+  <div class="section-card profile-info-card">
+    <div class="patient-avatar-large">{{ patient.prenom[0] }}{{ patient.nom[0] }}</div>
+    <h2 class="patient-name-large">{{ patient.nom_complet }}</h2>
+    <p class="patient-meta-large">{{ 'Femme' if patient.sexe=='F' else 'Homme' }} — {{ patient.age }} ans</p>
+    <div class="info-grid">
+      <div class="info-item"><span class="info-label">Naissance</span><span class="info-value">{{ patient.date_naissance_fr }}</span></div>
+      <div class="info-item"><span class="info-label">Poids</span><span class="info-value">{{ patient.poids ~ ' kg' if patient.poids else '—' }}</span></div>
+      <div class="info-item"><span class="info-label">Groupe</span><span class="info-value">{{ patient.groupe_sanguin or '—' }}</span></div>
+      <div class="info-item"><span class="info-label">Consultations</span><span class="info-value">{{ consultations|length }}</span></div>
+    </div>
+    {% if patient.allergies_medicamenteuses %}<div class="allergy-alert"><span class="allergy-icon"></span><div><strong>Allergies</strong><p>{{ patient.allergies_medicamenteuses }}</p></div></div>{% endif %}
+    {% if patient.maladies_chroniques %}<div class="chronic-info"><span></span><div><strong>Maladies chroniques</strong><p>{{ patient.maladies_chroniques }}</p></div></div>{% endif %}
+    {% if patient.antecedents_medicaux %}<div class="chronic-info"><span></span><div><strong>Antécédents</strong><p>{{ patient.antecedents_medicaux }}</p></div></div>{% endif %}
+  </div>
+  <div class="section-card chart-card">
+    <div class="section-header"><h2 class="section-title"> Évolution de la température</h2><span class="badge badge-blue">Seuil : {{ seuil_fievre }}°C</span></div>
+    {% if temps_data != '[]' %}<div class="chart-container"><canvas id="tempChart"></canvas></div>
+    {% else %}<div class="empty-state"><div class="empty-icon"></div><p>Aucune donnée disponible</p></div>{% endif %}
+  </div>
+</div>
+<div class="section-card">
+  <div class="section-header"><h2 class="section-title"> Historique des consultations</h2><span class="badge badge-blue">{{ consultations|length }}</span></div>
+  {% if consultations %}
+  <div class="table-container"><table class="table"><thead><tr><th>Date</th><th>Température</th><th>Alerte</th><th>Diagnostic</th><th>Mode</th><th>Actions</th></tr></thead><tbody>
+  {% for c in consultations %}<tr>
+    <td class="td-bold">{{ c.date_heure_fr }}</td>
+    <td><span class="temp-badge">{{ c.temperature }}°C</span></td>
+    <td><span class="alerte-pill alerte-{{ c.niveau_alerte }}">{% if c.niveau_alerte=='vert' %}✓ Normal{% elif c.niveau_alerte=='orange' %}⚠ Modérée{% elif c.niveau_alerte=='rouge' %}⚠ Élevée{% else %} Urgence{% endif %}</span></td>
+    <td class="td-truncate">{% if c.diagnostic_suggere %}{{ c.diagnostic_suggere.split('\n')[0][:55] }}{% else %}<span class="td-muted">—</span>{% endif %}</td>
+    <td><span class="mode-badge mode-{{ c.mode_saisie }}">{{ ' ESP32' if c.mode_saisie=='bluetooth' else ' Manuel' }}</span></td>
+    <td class="td-actions"><a href="{{ url_for('resultat_diagnostic', consultation_id=c.id) }}" class="btn btn-xs btn-outline">Voir</a><a href="{{ url_for('telecharger_pdf', consultation_id=c.id) }}" class="btn btn-xs btn-blue">PDF</a></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><div class="empty-icon"></div><p>Aucune consultation</p><a href="{{ url_for('nouvelle_consultation', patient_id=patient.id) }}" class="btn btn-primary">Démarrer</a></div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const tempsData = {{ temps_data|safe }};
+const seuilFievre = {{ seuil_fievre }};
+if (tempsData && tempsData.length > 0 && document.getElementById('tempChart')) {
+  new Chart(document.getElementById('tempChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: tempsData.map(d => d.date),
+      datasets: [
+        {label:'Température (°C)', data: tempsData.map(d=>d.temperature),
+         borderColor:'#2C7BE5', backgroundColor:'rgba(44,123,229,0.1)', borderWidth:3,
+         pointBackgroundColor: tempsData.map(d=>d.temperature>=40?'#e74c3c':d.temperature>=seuilFievre?'#e67e22':'#00b894'),
+         pointRadius:6, tension:0.3, fill:true},
+        {label:`Seuil fièvre (${seuilFievre}°C)`, data: tempsData.map(()=>seuilFievre),
+         borderColor:'#e74c3c', borderWidth:2, borderDash:[8,4], pointRadius:0, fill:false}
+      ]
+    },
+    options: {responsive:true, maintainAspectRatio:false,
+      scales:{y:{min:35,max:42,ticks:{callback:v=>v+'°C'}},x:{ticks:{maxRotation:45}}},
+      plugins:{legend:{position:'top'}}}
+  });
+}
+</script>
+{% endblock %}

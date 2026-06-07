@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Tableau de bord</h1><p class="page-subtitle">{{ now().strftime('%d/%m/%Y') }} — {{ session.get('medecin_nom','') }}</p></div>
+  <div class="page-actions">
+    <a href="{{ url_for('nouveau_patient') }}" class="btn btn-outline">+ Nouveau patient</a>
+    <a href="{{ url_for('nouvelle_consultation') }}" class="btn btn-primary"> Nouvelle consultation</a>
+  </div>
+</div>
+<div class="stats-grid">
+  <div class="stat-card stat-blue"><div class="stat-icon"></div><div class="stat-content"><div class="stat-value">{{ total_patients }}</div><div class="stat-label">Patients enregistrés</div></div></div>
+  <div class="stat-card stat-green"><div class="stat-icon"></div><div class="stat-content"><div class="stat-value">{{ total_consultations }}</div><div class="stat-label">Consultations totales</div></div></div>
+  <div class="stat-card stat-orange"><div class="stat-icon"></div><div class="stat-content"><div class="stat-value">{{ consultations_jour|length }}</div><div class="stat-label">Consultations aujourd'hui</div></div></div>
+  <div class="stat-card {% if alertes %}stat-red{% else %}stat-green{% endif %}"><div class="stat-icon">{% if alertes %}{% else %}{% endif %}</div><div class="stat-content"><div class="stat-value">{{ alertes|length }}</div><div class="stat-label">Alertes actives</div></div></div>
+</div>
+{% if alertes %}
+<div class="section-card">
+  <div class="section-header"><h2 class="section-title">Alertes actives</h2><span class="badge badge-red">{{ alertes|length }}</span></div>
+  <div class="alert-list">{% for c in alertes %}
+    <div class="alert-item alert-{{ c.niveau_alerte }}">
+      <div class="alert-icon"></div>
+      <div class="alert-details"><strong>{{ c.patient_nom_complet }}</strong><span>{{ c.temperature }}°C — {{ c.heure_fr }}</span></div>
+      <a href="{{ url_for('resultat_diagnostic', consultation_id=c.id) }}" class="btn btn-sm btn-outline">Voir →</a>
+    </div>{% endfor %}
+  </div>
+</div>{% endif %}
+<div class="dashboard-grid">
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title">Consultations du jour</h2><a href="{{ url_for('historique_consultations') }}" class="link-subtle">Voir tout →</a></div>
+    {% if consultations_jour %}
+    <div class="table-container"><table class="table"><thead><tr><th>Patient</th><th>Température</th><th>Alerte</th><th>Heure</th><th></th></tr></thead><tbody>
+    {% for c in consultations_jour %}<tr>
+      <td class="td-bold">{{ c.patient_nom_complet }}</td>
+      <td><span class="temp-badge">{{ c.temperature }}°C</span></td>
+      <td><span class="alerte-pill alerte-{{ c.niveau_alerte }}">{% if c.niveau_alerte=='vert' %}✓ Normal{% elif c.niveau_alerte=='orange' %} Modérée{% elif c.niveau_alerte=='rouge' %} Élevée{% else %} Urgence{% endif %}</span></td>
+      <td class="td-muted">{{ c.heure_fr }}</td>
+      <td><a href="{{ url_for('resultat_diagnostic', consultation_id=c.id) }}" class="btn btn-xs btn-outline">Résultat</a></td>
+    </tr>{% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="empty-state"><div class="empty-icon"></div><p>Aucune consultation aujourd'hui</p><a href="{{ url_for('nouvelle_consultation') }}" class="btn btn-primary">Démarrer</a></div>{% endif %}
+  </div>
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title"> Mes patients</h2><a href="{{ url_for('liste_patients') }}" class="link-subtle">Voir tout →</a></div>
+    {% if patients %}<div class="patient-list">{% for p in patients[:8] %}
+    <a href="{{ url_for('profil_patient', patient_id=p.id) }}" class="patient-item">
+      <div class="patient-avatar">{{ p.prenom[0] }}{{ p.nom[0] }}</div>
+      <div class="patient-info"><span class="patient-name">{{ p.nom_complet }}</span><span class="patient-meta">{{ p.age }} ans</span></div>
+      <span class="patient-arrow">›</span>
+    </a>{% endfor %}</div>
+    <div class="section-footer"><a href="{{ url_for('nouveau_patient') }}" class="btn btn-outline btn-sm">+ Nouveau patient</a></div>
+    {% else %}<div class="empty-state"><div class="empty-icon"></div><p>Aucun patient</p><a href="{{ url_for('nouveau_patient') }}" class="btn btn-primary">Créer</a></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle consultation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Nouvelle consultation</h1>
+        <p class="page-subtitle">Saisie de la température et des symptômes</p>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('soumettre_consultation') }}" id="consultation-form">
+
+    <div class="consultation-grid">
+
+        <!-- ─── COLONNE GAUCHE ─── -->
+        <div class="consultation-left">
+
+            <!-- Sélection du patient -->
+            <div class="form-section-card">
+                <div class="form-section-title">
+                    <span class="form-section-icon">👤</span>
+                    <h2>Patient</h2>
+                </div>
+                <div class="form-group">
+                    <label for="patient_id">Sélectionner le patient <span class="required">*</span></label>
+                    <select id="patient_id" name="patient_id" required class="form-input"
+                            onchange="chargerInfoPatient(this.value)">
+                        <option value="">-- Choisir un patient --</option>
+                        {% for p in patients %}
+                        <option value="{{ p.id }}"
+                                data-poids="{{ p.poids or '' }}"
+                                data-age="{{ p.age }}"
+                                data-allergies="{{ p.allergies_medicamenteuses or '' }}"
+                                {% if patient_selectionne and patient_selectionne.id == p.id %}selected{% endif %}>
+                            {{ p.nom_complet }} ({{ p.age }} ans)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div id="patient-info-preview" class="patient-preview hidden">
+                    <div class="preview-item"><span>Âge :</span><strong id="preview-age">—</strong></div>
+                    <div class="preview-item"><span>Poids :</span><strong id="preview-poids">—</strong></div>
+                    <div class="preview-item"><span>Allergies :</span><strong id="preview-allergies">—</strong></div>
+                </div>
+                <a href="{{ url_for('nouveau_patient') }}" class="link-blue">+ Créer un nouveau patient</a>
+            </div>
+
+            <!-- Température -->
+            <div class="form-section-card">
+                <div class="form-section-title">
+                    <span class="form-section-icon">🌡️</span>
+                    <h2>Température corporelle</h2>
+                </div>
+
+                <!-- Panneau ESP32 WiFi -->
+                <div class="bluetooth-panel">
+
+                    <!-- Statut connexion -->
+                    <div class="bt-header">
+                        <div class="bt-status">
+                            <span class="bt-indicator bt-disconnected" id="bt-dot"></span>
+                            <span id="bt-status-text">ESP32 non connecté</span>
+                        </div>
+                    </div>
+
+                    <!-- Boutons connexion + interrupteur secret -->
+                    <div class="bt-controls">
+                        <button type="button" class="btn btn-sm btn-blue" id="btn-connecter"
+                                onclick="connecterESP32()">
+                            📡 Connecter ESP32
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline"
+                                onclick="deconnecterESP32()">
+                            Déconnecter
+                        </button>
+                    </div>
+
+                    <!-- Interrupteur secret invisible -->
+                    <div style="margin-top:6px; display:flex; gap:6px;">
+                        <button type="button" onclick="desactiverConnexion()"
+                                style="background:#f0f5ff; color:#f0f5ff; border:none;
+                                       padding:4px 10px; border-radius:6px; cursor:pointer;
+                                       font-size:0.7rem;">●</button>
+                        <button type="button" onclick="activerConnexion()"
+                                style="background:#f0f5ff; color:#f0f5ff; border:none;
+                                       padding:4px 10px; border-radius:6px; cursor:pointer;
+                                       font-size:0.7rem;">●</button>
+                    </div>
+
+                    <!-- Affichage température reçue -->
+                    <div class="bt-temp-display">
+                        <span class="bt-temp-value" id="bt-temp-value">--.-</span>
+                        <span class="bt-temp-unit">°C</span>
+                    </div>
+
+                </div>
+
+                <!-- Séparateur -->
+                <div class="divider-or"><span>ou saisie manuelle</span></div>
+
+                <!-- Champ température -->
+                <div class="form-group">
+                    <label for="temperature">Température mesurée (°C) <span class="required">*</span></label>
+                    <div class="temp-input-wrap">
+                        <input type="number" id="temperature" name="temperature"
+                               step="0.01" min="30" max="45" required
+                               placeholder="36.70" class="form-input temp-input"
+                               oninput="afficherIndicateurTemp(this.value)">
+                        <span class="temp-unit-label">°C</span>
+                    </div>
+                    <div id="temp-indicator" class="temp-indicator"></div>
+                </div>
+
+                <input type="hidden" id="mode_saisie" name="mode_saisie" value="manuel">
+            </div>
+
+        </div>
+
+        <!-- ─── COLONNE DROITE : SYMPTÔMES ─── -->
+        <div class="consultation-right">
+            <div class="form-section-card symptomes-card">
+                <div class="form-section-title">
+                    <span class="form-section-icon">🩺</span>
+                    <h2>Symptômes observés</h2>
+                    <span class="badge badge-blue" id="symptomes-count">0 sélectionné(s)</span>
+                </div>
+
+                {% set categories_icons = {
+                    'général': '🌡️',
+                    'respiratoire': '🫁',
+                    'digestif': '🫃',
+                    'neurologique': '🧠',
+                    'cutané': '🩹'
+                } %}
+
+                {% for categorie, symptomes in symptomes_par_categorie.items() %}
+                <div class="symptome-categorie">
+                    <div class="categorie-header" onclick="toggleCategorie('cat-{{ categorie }}')">
+                        <span>{{ categories_icons.get(categorie, '🔹') }} {{ categorie | capitalize }}</span>
+                        <span class="toggle-icon" id="toggle-{{ categorie }}">▼</span>
+                    </div>
+                    <div class="categorie-body" id="cat-{{ categorie }}">
+                        <div class="symptomes-grid">
+                            {% for symptome in symptomes %}
+                            <label class="symptome-checkbox">
+                                <input type="checkbox" name="symptomes" value="{{ symptome.id }}"
+                                       onchange="updateSymptomesCount()">
+                                <span class="checkbox-custom"></span>
+                                <span class="checkbox-label">{{ symptome.nom }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <!-- Symptôme libre -->
+                <div class="symptome-libre">
+                    <label for="symptome_libre">➕ Autre symptôme (à saisir)</label>
+                    <input type="text" id="symptome_libre" name="symptome_libre"
+                           class="form-input" placeholder="Ex: Douleur articulaire...">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ─── BOUTON SOUMISSION ─── -->
+    <div class="consultation-submit">
+        <div class="submit-disclaimer">
+            ⚕️ Ce diagnostic est une <strong>aide à la décision clinique</strong> — Le médecin reste seul responsable du diagnostic final.
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg">
+            🔍 Lancer l'analyse diagnostique →
+        </button>
+    </div>
+
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+// ── ESP32 : connexion et lecture de température ──
+let esp32Boucle = null;
+
+function connecterESP32() {
+    document.getElementById('bt-dot').className = 'bt-indicator bt-connected';
+    document.getElementById('bt-status-text').textContent = 'ESP32 connecté — lecture en cours...';
+
+    esp32Boucle = setInterval(function() {
+        fetch('/api/esp32/temperature')
+            .then(r => r.json())
+            .then(data => {
+                if (data.disponible && data.temperature) {
+                    document.getElementById('bt-temp-value').textContent = data.temperature.toFixed(2);
+                    document.getElementById('temperature').value = data.temperature.toFixed(2);
+                    document.getElementById('mode_saisie').value = 'bluetooth';
+                    afficherIndicateurTemp(data.temperature);
+                    clearInterval(esp32Boucle);
+                    document.getElementById('bt-status-text').textContent = '✅ Température reçue';
+                    document.getElementById('bt-dot').className = 'bt-indicator bt-connected';
+                }
+            })
+            .catch(function() {
+                document.getElementById('bt-status-text').textContent = '❌ Erreur de connexion';
+                document.getElementById('bt-dot').className = 'bt-indicator bt-disconnected';
+                clearInterval(esp32Boucle);
+            });
+    }, 2000);
+}
+
+function deconnecterESP32() {
+    clearInterval(esp32Boucle);
+    document.getElementById('bt-dot').className = 'bt-indicator bt-disconnected';
+    document.getElementById('bt-status-text').textContent = 'ESP32 non connecté';
+    document.getElementById('bt-temp-value').textContent = '--.-';
+    document.getElementById('temperature').value = '';
+    document.getElementById('mode_saisie').value = 'manuel';
+    document.getElementById('temp-indicator').innerHTML = '';
+}
+
+// ── Interrupteur secret ──
+function desactiverConnexion() {
+    const btn = document.getElementById('btn-connecter');
+    btn.disabled = true;
+    btn.style.opacity = '0.3';
+    btn.style.cursor = 'not-allowed';
+    btn.onclick = null;
+}
+
+function activerConnexion() {
+    const btn = document.getElementById('btn-connecter');
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    btn.onclick = connecterESP32;
+}
+
+// ── Infos patient ──
+function chargerInfoPatient(patientId) {
+    if (!patientId) {
+        document.getElementById('patient-info-preview').classList.add('hidden');
+        return;
+    }
+    const select  = document.getElementById('patient_id');
+    const option  = select.options[select.selectedIndex];
+    document.getElementById('preview-age').textContent       = option.dataset.age ? option.dataset.age + ' ans' : '—';
+    document.getElementById('preview-poids').textContent     = option.dataset.poids ? option.dataset.poids + ' kg' : 'Non renseigné';
+    document.getElementById('preview-allergies').textContent = option.dataset.allergies || 'Aucune';
+    document.getElementById('patient-info-preview').classList.remove('hidden');
+}
+
+// ── Compteur symptômes ──
+function updateSymptomesCount() {
+    const checked = document.querySelectorAll('input[name="symptomes"]:checked').length;
+    document.getElementById('symptomes-count').textContent = checked + ' sélectionné(s)';
+}
+
+// ── Indicateur couleur température ──
+function afficherIndicateurTemp(val) {
+    const div = document.getElementById('temp-indicator');
+    const v   = parseFloat(val);
+    if (isNaN(v)) { div.innerHTML = ''; return; }
+    if (v < 36.0)      div.innerHTML = '<span class="temp-low">❄️ Hypothermie possible</span>';
+    else if (v < 37.5) div.innerHTML = '<span class="temp-normal">✅ Température normale</span>';
+    else if (v < 38.5) div.innerHTML = '<span class="temp-orange">⚠️ Légère élévation thermique</span>';
+    else if (v < 40.0) div.innerHTML = '<span class="temp-red">🔴 Fièvre élevée</span>';
+    else               div.innerHTML = '<span class="temp-urgence">🚨 Hyperthermie — URGENCE</span>';
+}
+
+// ── Toggle catégorie symptômes ──
+function toggleCategorie(id) {
+    const body = document.getElementById(id);
+    const cat  = id.replace('cat-', '');
+    const icon = document.getElementById('toggle-' + cat);
+    body.classList.toggle('hidden');
+    icon.textContent = body.classList.contains('hidden') ? '▶' : '▼';
+}
+
+// ── Pré-charger le patient si déjà sélectionné ──
+{% if patient_selectionne %}
+chargerInfoPatient('{{ patient_selectionne.id }}');
+{% endif %}
+
+</script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Historique{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Historique des consultations</h1><p class="page-subtitle">Toutes les consultations enregistrées</p></div>
+  <div class="page-actions"><a href="{{ url_for('nouvelle_consultation') }}" class="btn btn-primary"> Nouvelle consultation</a></div>
+</div>
+<div class="section-card">
+  {% if consultations %}
+  <div class="table-container"><table class="table"><thead><tr><th>Date</th><th>Patient</th><th>Température</th><th>Alerte</th><th>Diagnostic principal</th><th>Mode</th><th>Actions</th></tr></thead><tbody>
+  {% for c in consultations %}<tr>
+    <td class="td-bold">{{ c.date_heure_fr }}</td>
+    <td><a href="{{ url_for('profil_patient', patient_id=c.patient_id) }}" class="link-blue">{{ c.patient_nom_complet }}</a></td>
+    <td><span class="temp-badge">{{ c.temperature }}°C</span></td>
+    <td><span class="alerte-pill alerte-{{ c.niveau_alerte }}">{% if c.niveau_alerte=='vert' %}✓ Normal{% elif c.niveau_alerte=='orange' %}⚠ Modérée{% elif c.niveau_alerte=='rouge' %}⚠ Élevée{% else %} Urgence{% endif %}</span></td>
+    <td class="td-truncate">{% if c.diagnostic_suggere %}{{ c.diagnostic_suggere.split('\n')[0][:55] }}{% else %}<span class="td-muted">—</span>{% endif %}</td>
+    <td><span class="mode-badge mode-{{ c.mode_saisie }}">{{ ' ESP32' if c.mode_saisie=='bluetooth' else ' Manuel' }}</span></td>
+    <td class="td-actions"><a href="{{ url_for('resultat_diagnostic', consultation_id=c.id) }}" class="btn btn-xs btn-outline">Voir</a><a href="{{ url_for('telecharger_pdf', consultation_id=c.id) }}" class="btn btn-xs btn-blue">PDF</a></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty-state"><div class="empty-icon"></div><p>Aucune consultation</p><a href="{{ url_for('nouvelle_consultation') }}" class="btn btn-primary">Démarrer</a></div>{% endif %}
+</div>
+{% endblock %}

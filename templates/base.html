@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}ThermoGuide{% endblock %} — Where Every Decision is a Winner</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head><body>
+{% if session.get('medecin_id') %}
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="ThermoGuide" class="logo-img" onerror="this.style.display='none'">
+    <div class="logo-text"><span class="logo-name">ThermoGuide</span><span class="logo-slogan">Where Every Decision is a Winner.</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}"><span class="nav-icon"></span><span class="nav-label">Tableau de bord</span></a>
+    <a href="{{ url_for('liste_patients') }}" class="nav-item {% if 'patient' in request.endpoint %}active{% endif %}"><span class="nav-icon"></span><span class="nav-label">Patients</span></a>
+    <a href="{{ url_for('nouvelle_consultation') }}" class="nav-item {% if 'consultation' in request.endpoint %}active{% endif %}"><span class="nav-icon"></span><span class="nav-label">Nouvelle consultation</span></a>
+    <a href="{{ url_for('historique_consultations') }}" class="nav-item {% if request.endpoint == 'historique_consultations' %}active{% endif %}"><span class="nav-icon"></span><span class="nav-label">Historique</span></a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="medecin-info">
+      <div class="medecin-avatar">{{ session.get('medecin_nom','Dr')[3] }}</div>
+      <div class="medecin-details">
+        <span class="medecin-name">{{ session.get('medecin_nom','') }}</span>
+        <a href="{{ url_for('logout') }}" class="logout-link">Déconnexion</a>
+      </div>
+    </div>
+  </div>
+</aside>
+<main class="main-content">
+  <div class="medical-disclaimer"><span></span><span>ThermoGuide est un <strong>outil d'aide au diagnostic</strong> — Il ne remplace pas le jugement clinique du médecin.</span></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-container">{% for category, message in messages %}<div class="flash flash-{{ category }}"><span>{{ message }}</span><button onclick="this.parentElement.remove()" class="flash-close">✕</button></div>{% endfor %}</div>{% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% else %}
+{% block login_content %}{% endblock %}
+{% endif %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body></html>

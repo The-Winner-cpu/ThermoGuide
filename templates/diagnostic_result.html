@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Résultat — {{ patient.nom_complet }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><a href="{{ url_for('profil_patient', patient_id=patient.id) }}" class="back-link">← Dossier patient</a><h1 class="page-title">Résultat du diagnostic</h1><p class="page-subtitle">{{ patient.nom_complet }} — {{ consultation.date_heure_fr }}</p></div>
+  <div class="page-actions"><a href="{{ url_for('telecharger_pdf', consultation_id=consultation.id) }}" class="btn btn-primary">Télécharger PDF</a><a href="{{ url_for('nouvelle_consultation', patient_id=patient.id) }}" class="btn btn-outline"> Nouvelle consultation</a></div>
+</div>
+
+<div class="alert-banner alert-banner-{{ consultation.niveau_alerte }} {% if consultation.niveau_alerte=='urgence' %}alert-pulse{% endif %}">
+  <div class="alert-banner-icon">{% if consultation.niveau_alerte=='vert' %}{% elif consultation.niveau_alerte=='orange' %}{% elif consultation.niveau_alerte=='rouge' %}{% else %}{% endif %}</div>
+  <div class="alert-banner-content">
+    <div class="alert-banner-title">{% if consultation.niveau_alerte=='vert' %}TEMPÉRATURE NORMALE{% elif consultation.niveau_alerte=='orange' %}FIÈVRE MODÉRÉE{% elif consultation.niveau_alerte=='rouge' %}FIÈVRE ÉLEVÉE — CONSULTATION URGENTE{% else %}URGENCE MÉDICALE — HOSPITALISATION IMMÉDIATE{% endif %}</div>
+    <div class="alert-banner-temp">{{ consultation.temperature }}°C</div>
+  </div>
+  <div class="alert-banner-mode"><span class="mode-badge mode-{{ consultation.mode_saisie }}">{{ ' ESP32' if consultation.mode_saisie=='bluetooth' else ' Manuel' }}</span></div>
+</div>
+
+<div class="result-grid">
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title"> Diagnostics suggérés</h2><span class="badge badge-blue">Top 3</span></div>
+    {% if diagnostics %}<div class="diagnostics-list">{% for diag in diagnostics %}
+    {% set parts = diag.split('—') %}{% set nom = parts[0].strip() %}{% set reste = parts[1].strip() if parts|length > 1 else '' %}
+    <div class="diagnostic-item {% if loop.first %}diagnostic-primary{% endif %}">
+      <div class="diagnostic-rank">{{ loop.index }}</div>
+      <div class="diagnostic-content">
+        <div class="diagnostic-name">{{ nom }}</div>
+        <div class="diagnostic-details">{{ reste }}</div>
+        {% if '%' in reste %}{% set score_val = reste.split('%')[0].split(' ')[-1]|float %}
+        <div class="diagnostic-bar"><div class="diagnostic-bar-fill" style="width:{{ [score_val,100]|min }}%"></div></div>
+        <span class="diagnostic-score">{{ reste.split('%')[0] }}%</span>{% endif %}
+      </div>
+      {% if loop.first %}<div class="diagnostic-primary-badge">Principal</div>{% endif %}
+    </div>{% endfor %}</div>
+    {% else %}<div class="empty-state"><p>Aucun diagnostic avec les symptômes sélectionnés.</p></div>{% endif %}
+    <div class="result-disclaimer"> Suggestions algorithmiques. Le diagnostic final appartient au médecin.</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title"> Symptômes observés</h2></div>
+    {% set symptomes = consultation.symptomes_liste %}
+    {% if symptomes %}<div class="symptomes-tags">{% for s in symptomes %}<span class="symptome-tag">{{ s }}</span>{% endfor %}</div>
+    {% else %}<p class="td-muted">Aucun symptôme sélectionné</p>{% endif %}
+  </div>
+
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title"> Posologie antipyrétique</h2></div>
+    <div class="posologie-box">{% for ligne in (consultation.dose_antipyretique or '').split('\n') %}{% if ligne.strip() %}<div class="posologie-line {% if 'CONTRE-INDIQUÉ' in ligne or '' in ligne %}posologie-danger{% elif '' in ligne %}posologie-warning{% else %}posologie-ok{% endif %}">{{ ligne.strip() }}</div>{% endif %}{% endfor %}</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title"> Examens complémentaires</h2></div>
+    <div class="examens-list">{% for ligne in (consultation.examens_suggeres or '').split('\n') %}{% if ligne.strip() %}<div class="examen-item">{{ ligne.strip() }}</div>{% endif %}{% endfor %}</div>
+  </div>
+
+  <div class="section-card">
+    <div class="section-header"><h2 class="section-title"> Recommandations</h2></div>
+    <div class="recommandations-list">{% for ligne in (consultation.recommandations or '').split('\n') %}{% if ligne.strip() %}<div class="recommandation-item">{{ ligne.strip() }}</div>{% endif %}{% endfor %}</div>
+  </div>
+
+  <div class="section-card conduite-card conduite-{{ consultation.niveau_alerte }}">
+    <div class="section-header"><h2 class="section-title"> Conduite à tenir</h2></div>
+    <div class="conduite-content">{% for ligne in (consultation.conduite_a_tenir or '').split('\n') %}{% if ligne.strip() %}<div class="conduite-line">{{ ligne.strip() }}</div>{% endif %}{% endfor %}</div>
+  </div>
+</div>
+
+<div class="result-actions">
+  <a href="{{ url_for('profil_patient', patient_id=patient.id) }}" class="btn btn-outline">← Retour au dossier</a>
+  <a href="{{ url_for('telecharger_pdf', consultation_id=consultation.id) }}" class="btn btn-primary"> Générer le rapport PDF</a>
+</div>
+{% endblock %}

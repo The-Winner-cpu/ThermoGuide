@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}Créer un compte{% endblock %}
+{% block login_content %}
+<div class="login-page">
+  <div class="login-left">
+    <div class="login-brand">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="ThermoGuide" class="login-logo" onerror="this.style.display='none'">
+      <h1 class="login-title">ThermoGuide</h1>
+      <p class="login-slogan">Where Every Decision is a Winner.</p>
+    </div>
+    <div class="login-features">
+      <div class="feature-item"><span class="feature-icon"></span><div><strong>Réservé aux professionnels</strong><p>Médecins, infirmiers, personnel soignant</p></div></div>
+      <div class="feature-item"><span class="feature-icon"></span><div><strong>Compte sécurisé</strong><p>Vos données restent locales sur votre machine</p></div></div>
+    </div>
+    <div class="login-disclaimer">
+      <span></span>
+      <p>ThermoGuide est un <strong>outil d'aide au diagnostic</strong>. Il ne remplace pas le jugement clinique du médecin.</p>
+    </div>
+  </div>
+  <div class="login-right">
+    <div class="login-card">
+      <div class="login-card-header"><h2>Créer un compte médecin</h2><p>Renseignez vos informations professionnelles</p></div>
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="flash flash-{{ category }} mb-1">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
+      <form method="POST" action="{{ url_for('inscription') }}" class="login-form">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group"><label>Prénom <span style="color:red">*</span></label><div class="input-icon-wrap"><span class="input-icon">👤</span><input type="text" name="prenom" placeholder="Jean" required></div></div>
+          <div class="form-group"><label>Nom <span style="color:red">*</span></label><div class="input-icon-wrap"><span class="input-icon">👤</span><input type="text" name="nom" placeholder="DUPONT" required></div></div>
+        </div>
+        <div class="form-group">
+          <label>Spécialité</label>
+          <select name="specialite" style="padding:10px 13px;border:1.5px solid #e2e8f5;border-radius:8px;font-size:0.9rem;width:100%;font-family:inherit;">
+            <option>Médecine générale</option><option>Pédiatrie</option><option>Urgentologie</option>
+            <option>Infectiologie</option><option>Pneumologie</option><option>Cardiologie</option>
+            <option>Neurologie</option><option>Gastro-entérologie</option><option>Infirmier(e)</option><option>Autre</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Email <span style="color:red">*</span></label><div class="input-icon-wrap"><span class="input-icon"></span><input type="email" name="email" placeholder="medecin@hopital.fr" required></div></div>
+        <div class="form-group"><label>Mot de passe <span style="color:red">*</span></label><div class="input-icon-wrap"><span class="input-icon"></span><input type="password" id="mdp1" name="mot_de_passe" placeholder="Minimum 6 caractères" required minlength="6"><button type="button" class="toggle-password" onclick="togglePwd('mdp1')"></button></div></div>
+        <div class="form-group"><label>Confirmer <span style="color:red">*</span></label><div class="input-icon-wrap"><span class="input-icon"></span><input type="password" id="mdp2" name="confirmer_mdp" placeholder="Répétez le mot de passe" required minlength="6"><button type="button" class="toggle-password" onclick="togglePwd('mdp2')"></button></div><div id="mdp-match" style="font-size:0.78rem;margin-top:4px;"></div></div>
+        <button type="submit" class="btn-login" onclick="return verifierMdp()"><span>Créer mon compte</span><span>→</span></button>
+      </form>
+      <div class="register-link"><p>Déjà inscrit ?</p><a href="{{ url_for('login') }}" class="btn-register">← Retour à la connexion</a></div>
+    </div>
+  </div>
+</div>
+<script>
+function togglePwd(id) { const i=document.getElementById(id); i.type=i.type==='password'?'text':'password'; }
+function verifierMdp() {
+  if (document.getElementById('mdp1').value !== document.getElementById('mdp2').value) {
+    document.getElementById('mdp-match').textContent=' Les mots de passe ne correspondent pas.';
+    document.getElementById('mdp-match').style.color='#e74c3c'; return false;
+  } return true;
+}
+document.getElementById('mdp2').addEventListener('input', function() {
+  const m=document.getElementById('mdp-match');
+  if (!this.value) { m.textContent=''; return; }
+  if (document.getElementById('mdp1').value===this.value) { m.textContent=' Correspond.'; m.style.color='#00b894'; }
+  else { m.textContent=' Ne correspond pas.'; m.style.color='#e74c3c'; }
+});
+</script>
+{% endblock login_content %}

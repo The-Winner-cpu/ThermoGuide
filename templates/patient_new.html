@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}{% if patient %}Modifier{% else %}Nouveau{% endif %} patient{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <a href="{{ url_for('liste_patients') }}" class="back-link">Patients</a>
+    <h1 class="page-title">{% if patient %}Modifier le dossier{% else %}Nouveau patient{% endif %}</h1>
+  </div>
+</div>
+<div class="form-page">
+<form method="POST" action="{% if patient %}{{ url_for('modifier_patient', patient_id=patient.id) }}{% else %}{{ url_for('nouveau_patient') }}{% endif %}" class="patient-form">
+  <div class="form-section-card">
+    <div class="form-section-title"><span class="form-section-icon"></span><h2>Identité</h2></div>
+    <div class="form-grid form-grid-2">
+      <div class="form-group"><label>Nom <span class="required">*</span></label><input type="text" name="nom" required value="{{ patient.nom if patient else '' }}" placeholder="DUPONT" class="form-input"></div>
+      <div class="form-group"><label>Prénom <span class="required">*</span></label><input type="text" name="prenom" required value="{{ patient.prenom if patient else '' }}" placeholder="Jean" class="form-input"></div>
+      <div class="form-group"><label>Date de naissance <span class="required">*</span></label><input type="date" name="date_naissance" required value="{{ patient.date_naissance if patient else '' }}" class="form-input" onchange="calculerAge(this.value)"><div id="age-display" class="field-hint"></div></div>
+      <div class="form-group"><label>Sexe <span class="required">*</span></label><select name="sexe" required class="form-input"><option value="">-- Sélectionner --</option><option value="M" {% if patient and patient.sexe=='M' %}selected{% endif %}>Masculin</option><option value="F" {% if patient and patient.sexe=='F' %}selected{% endif %}>Féminin</option></select></div>
+      <div class="form-group"><label>Poids (kg)</label><input type="number" name="poids" step="0.1" min="0" max="300" value="{{ patient.poids if patient else '' }}" placeholder="70.5" class="form-input"><span class="field-hint">Nécessaire pour la posologie</span></div>
+      <div class="form-group"><label>Groupe sanguin</label><select name="groupe_sanguin" class="form-input"><option value="">-- Non renseigné --</option>{% for gs in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}<option value="{{ gs }}" {% if patient and patient.groupe_sanguin==gs %}selected{% endif %}>{{ gs }}</option>{% endfor %}</select></div>
+    </div>
+  </div>
+  <div class="form-section-card">
+    <div class="form-section-title"><span class="form-section-icon"></span><h2>Antécédents & Allergies</h2></div>
+    <div class="form-grid form-grid-1">
+      <div class="form-group"><label>Antécédents médicaux</label><textarea name="antecedents_medicaux" rows="3" class="form-input" placeholder="Ex: Appendicite 2010...">{{ patient.antecedents_medicaux if patient else '' }}</textarea></div>
+      <div class="form-group"><label>Allergies médicamenteuses <span class="badge badge-orange badge-sm">Important</span></label><textarea name="allergies_medicamenteuses" rows="2" class="form-input" placeholder="Ex: Pénicilline, Ibuprofène...">{{ patient.allergies_medicamenteuses if patient else '' }}</textarea><span class="field-hint"> Vérifié lors du calcul de la posologie</span></div>
+      <div class="form-group"><label>Maladies chroniques</label><textarea name="maladies_chroniques" rows="2" class="form-input" placeholder="Ex: Diabète, Hypertension...">{{ patient.maladies_chroniques if patient else '' }}</textarea></div>
+    </div>
+  </div>
+  <div class="form-actions">
+    <a href="{{ url_for('liste_patients') }}" class="btn btn-outline">Annuler</a>
+    <button type="submit" class="btn btn-primary">{% if patient %} Mettre à jour{% else %} Créer le dossier{% endif %}</button>
+  </div>
+</form>
+</div>
+<script>
+function calculerAge(d) {
+  if (!d) return;
+  const born=new Date(d), today=new Date();
+  let age=today.getFullYear()-born.getFullYear();
+  if (today.getMonth()-born.getMonth()<0||(today.getMonth()-born.getMonth()===0&&today.getDate()<born.getDate())) age--;
+  const div=document.getElementById('age-display');
+  if (age>=0&&age<150){div.textContent='→ Âge : '+age+' an'+(age>1?'s':'');div.style.color='#2C7BE5';}
+}
+{% if patient %}calculerAge('{{ patient.date_naissance }}');{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Mes patients</h1><p class="page-subtitle">{{ patients|length }} patient(s)</p></div>
+  <div class="page-actions"><a href="{{ url_for('nouveau_patient') }}" class="btn btn-primary">+ Nouveau patient</a></div>
+</div>
+<div class="search-bar-container">
+  <form method="GET" action="{{ url_for('liste_patients') }}" class="search-form">
+    <div class="search-input-wrap"><span class="search-icon"></span><input type="text" name="q" value="{{ recherche }}" placeholder="Rechercher..." class="search-input">{% if recherche %}<a href="{{ url_for('liste_patients') }}" class="search-clear">✕</a>{% endif %}</div>
+    <button type="submit" class="btn btn-primary">Rechercher</button>
+  </form>
+</div>
+<div class="section-card">
+{% if patients %}
+<div class="patients-cards-grid">{% for p in patients %}
+<a href="{{ url_for('profil_patient', patient_id=p.id) }}" class="patient-card">
+  <div class="patient-card-avatar">{{ p.prenom[0] }}{{ p.nom[0] }}</div>
+  <div class="patient-card-info">
+    <div class="patient-card-name">{{ p.nom_complet }}</div>
+    <div class="patient-card-meta">{{ "Femme" if p.sexe=="F" else "Homme" }} — {{ p.age }} ans</div>
+    {% if p.allergies_medicamenteuses %}<div class="patient-card-allergy"> {{ p.allergies_medicamenteuses[:40] }}</div>{% endif %}
+  </div>
+  <div class="patient-card-arrow">›</div>
+</a>{% endfor %}</div>
+{% else %}<div class="empty-state"><div class="empty-icon">👤</div><p>{% if recherche %}Aucun résultat{% else %}Aucun patient{% endif %}</p><a href="{{ url_for('nouveau_patient') }}" class="btn btn-primary">Créer</a></div>{% endif %}
+</div>
+{% endblock %}
